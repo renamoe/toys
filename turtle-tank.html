@@ -1,0 +1,1713 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#14102a">
+<title>SHELLSHOCK — 龟甲指挥官 · 日落远征</title>
+<style>
+  :root {
+    --cream: #fff0d2;
+    --ink: #21162a;
+    --orange: #ffb05c;
+    --coral: #ff6f4d;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    height: 100%;
+    background: #0b0c17;
+    overflow: hidden;
+  }
+
+  body {
+    display: grid;
+    place-items: center;
+    font-family: "Avenir Next", "Helvetica Neue", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    color: var(--cream);
+  }
+
+  .stage {
+    --u: 1vw;
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+    isolation: isolate;
+    background: #1a1630;
+    cursor: crosshair;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  #scene, #fx {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  #fx { z-index: 2; pointer-events: none; }
+
+  .vignette {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    background:
+      radial-gradient(120% 95% at 56% 44%, transparent 48%, rgba(9, 8, 22, .5) 100%),
+      linear-gradient(180deg, rgba(7, 8, 20, .3) 0%, transparent 22%, transparent 76%, rgba(7, 8, 18, .42) 100%);
+  }
+
+  .grain {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    opacity: .055;
+    mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  .hud {
+    position: absolute;
+    z-index: 4;
+    pointer-events: none;
+  }
+
+  .hud-top {
+    top: calc(var(--u) * 3.0);
+    left: calc(var(--u) * 3.8);
+    right: calc(var(--u) * 3.8);
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: calc(var(--u) * 2);
+  }
+
+  .brand { min-width: 0; }
+
+  .eyebrow {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--u) * .9);
+    margin-bottom: calc(var(--u) * 1.15);
+    font-size: calc(var(--u) * 1.02);
+    font-weight: 700;
+    letter-spacing: .22em;
+    color: #ffb35f;
+    text-shadow: 0 1px 10px rgba(12, 10, 30, .55);
+    white-space: nowrap;
+  }
+
+  .eyebrow::before {
+    content: "";
+    width: calc(var(--u) * 2.8);
+    height: 2px;
+    border-radius: 99px;
+    background: #ffb35f;
+    opacity: .9;
+  }
+
+  h1 {
+    margin: 0;
+    font-family: "Avenir Next Condensed", "Futura", "Arial Narrow", Impact, sans-serif;
+    font-weight: 800;
+    font-stretch: condensed;
+    font-size: calc(var(--u) * 6.4);
+    line-height: .82;
+    letter-spacing: .005em;
+    white-space: nowrap;
+    filter: drop-shadow(0 calc(var(--u) * .4) calc(var(--u) * 1.4) rgba(15, 9, 36, .4));
+  }
+
+  h1 .solid { color: var(--cream); }
+
+  h1 .wire {
+    color: transparent;
+    -webkit-text-stroke: 2px #ffc37a;
+  }
+
+  @supports (-webkit-text-stroke: 1px #000) {
+    h1 .wire { -webkit-text-stroke: max(1.5px, calc(var(--u) * .2)) #ffc37a; }
+  }
+
+  .sub {
+    margin: calc(var(--u) * 1.2) 0 0;
+    font-size: calc(var(--u) * 1.5);
+    font-weight: 600;
+    letter-spacing: .34em;
+    color: rgba(255, 240, 210, .9);
+    text-shadow: 0 1px 12px rgba(12, 10, 30, .6);
+    white-space: nowrap;
+  }
+
+  .sub span { opacity: .55; margin: 0 .35em; }
+
+  .telemetry {
+    flex: 0 0 auto;
+    min-width: calc(var(--u) * 12.2);
+    padding: calc(var(--u) * 1.15) calc(var(--u) * 1.5) calc(var(--u) * 1.25);
+    border-radius: calc(var(--u) * 1.3);
+    background: rgba(20, 17, 43, .42);
+    border: 1px solid rgba(255, 232, 198, .22);
+    backdrop-filter: blur(12px) saturate(1.2);
+    -webkit-backdrop-filter: blur(12px) saturate(1.2);
+    box-shadow: 0 calc(var(--u) * .6) calc(var(--u) * 2) rgba(8, 8, 22, .24), inset 0 1px 0 rgba(255, 255, 255, .09);
+  }
+
+  .tel-top {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--u) * .6);
+    font-size: calc(var(--u) * .84);
+    font-weight: 700;
+    letter-spacing: .18em;
+    color: rgba(255, 235, 205, .8);
+    white-space: nowrap;
+  }
+
+  .live-dot {
+    width: calc(var(--u) * .55);
+    height: calc(var(--u) * .55);
+    border-radius: 50%;
+    background: #ffb05c;
+    animation: liveDot 1.4s ease-in-out infinite;
+  }
+
+  .tel-main {
+    display: flex;
+    align-items: baseline;
+    gap: calc(var(--u) * .5);
+    margin-top: calc(var(--u) * .55);
+  }
+
+  #speedVal {
+    font-family: "Avenir Next Condensed", "Arial Narrow", sans-serif;
+    font-weight: 800;
+    font-size: calc(var(--u) * 3.7);
+    line-height: .9;
+    color: var(--cream);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: .01em;
+  }
+
+  .unit {
+    font-size: calc(var(--u) * .8);
+    font-weight: 700;
+    letter-spacing: .16em;
+    color: rgba(255, 222, 178, .72);
+  }
+
+  .bars {
+    display: flex;
+    align-items: flex-end;
+    gap: calc(var(--u) * .32);
+    height: calc(var(--u) * 1.4);
+    margin-top: calc(var(--u) * .75);
+  }
+
+  .bars i {
+    flex: 1;
+    height: 100%;
+    border-radius: 99px;
+    background: linear-gradient(180deg, #ffd081, #ff7a4d);
+    transform-origin: 50% 100%;
+    animation: bar 1s ease-in-out infinite alternate;
+    opacity: .9;
+  }
+
+  .bars i:nth-child(1) { animation-delay: -.15s; }
+  .bars i:nth-child(2) { animation-delay: -.55s; }
+  .bars i:nth-child(3) { animation-delay: -.3s; }
+  .bars i:nth-child(4) { animation-delay: -.8s; }
+  .bars i:nth-child(5) { animation-delay: -.05s; }
+  .bars i:nth-child(6) { animation-delay: -.45s; }
+
+  .hud-bottom {
+    left: calc(var(--u) * 3.8);
+    right: calc(var(--u) * 3.8);
+    bottom: calc(var(--u) * 3.0);
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: calc(var(--u) * 2);
+  }
+
+  .meta-line {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--u) * .7);
+    font-size: calc(var(--u) * .98);
+    font-weight: 700;
+    letter-spacing: .2em;
+    color: rgba(255, 232, 200, .88);
+    text-shadow: 0 1px 10px rgba(8, 8, 20, .65);
+    white-space: nowrap;
+  }
+
+  .meta-line::before {
+    content: "";
+    width: calc(var(--u) * .55);
+    height: calc(var(--u) * .55);
+    border-radius: 50%;
+    background: #ffb05c;
+    box-shadow: 0 0 0 calc(var(--u) * .28) rgba(255, 176, 92, .16);
+  }
+
+  .hint {
+    margin-top: calc(var(--u) * .65);
+    font-size: calc(var(--u) * 1.02);
+    letter-spacing: .12em;
+    color: rgba(255, 235, 208, .64);
+    text-shadow: 0 1px 8px rgba(8, 8, 20, .6);
+    white-space: nowrap;
+  }
+
+  .hint b { color: #ffce8a; font-weight: 600; }
+
+  .fire-btn {
+    pointer-events: auto;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: calc(var(--u) * 1.05);
+    padding: calc(var(--u) * 1.0) calc(var(--u) * 1.3) calc(var(--u) * 1.0) calc(var(--u) * 1.5);
+    border: 1px solid rgba(255, 255, 255, .36);
+    border-radius: 999px;
+    background: linear-gradient(135deg, #ffd88a 0%, #ffab5e 48%, #ff7248 100%);
+    color: var(--ink);
+    font-family: inherit;
+    box-shadow: 0 calc(var(--u) * .9) calc(var(--u) * 2.4) rgba(255, 106, 62, .32), inset 0 1px 0 rgba(255, 255, 255, .5);
+    transition: transform .18s ease, filter .18s ease, box-shadow .18s ease;
+    -webkit-tap-highlight-color: transparent;
+    flex: 0 0 auto;
+  }
+
+  .fire-btn:hover {
+    transform: translateY(-2px) scale(1.02);
+    filter: brightness(1.04);
+  }
+
+  .fire-btn:active {
+    transform: translateY(1px) scale(.98);
+  }
+
+  .fire-btn:focus-visible {
+    outline: 3px solid var(--cream);
+    outline-offset: 4px;
+  }
+
+  .btn-icon {
+    width: calc(var(--u) * 2.1);
+    height: calc(var(--u) * 2.1);
+    display: grid;
+    place-items: center;
+  }
+
+  .btn-icon svg { width: 100%; height: 100%; display: block; }
+
+  .btn-text {
+    display: flex;
+    align-items: baseline;
+    gap: calc(var(--u) * .55);
+    line-height: 1;
+  }
+
+  .btn-text b {
+    font-size: calc(var(--u) * 1.85);
+    font-weight: 800;
+    letter-spacing: .08em;
+  }
+
+  .btn-text small {
+    font-size: calc(var(--u) * .78);
+    font-weight: 800;
+    letter-spacing: .18em;
+    opacity: .62;
+  }
+
+  .fire-btn kbd {
+    font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    font-size: calc(var(--u) * .74);
+    font-weight: 700;
+    letter-spacing: .08em;
+    padding: calc(var(--u) * .5) calc(var(--u) * .65);
+    border-radius: calc(var(--u) * .5);
+    background: rgba(33, 22, 42, .12);
+    border: 1px solid rgba(33, 22, 42, .22);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25);
+  }
+
+  .fire-btn.pulse { animation: firePulse .35s ease-out; }
+
+  #scene text {
+    font-family: "Avenir Next Condensed", "Arial Narrow", Impact, sans-serif;
+  }
+
+  .star {
+    animation-name: twinkle;
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+  }
+
+  @keyframes twinkle {
+    0%, 100% { opacity: .22; }
+    50% { opacity: .92; }
+  }
+
+  @keyframes liveDot {
+    0%, 100% { opacity: 1; box-shadow: 0 0 0 calc(var(--u) * .22) rgba(255, 176, 92, .2); }
+    50% { opacity: .55; box-shadow: 0 0 0 calc(var(--u) * .5) rgba(255, 176, 92, .04); }
+  }
+
+  @keyframes bar {
+    from { transform: scaleY(.28); }
+    to { transform: scaleY(1); }
+  }
+
+  @keyframes firePulse {
+    0% {
+      box-shadow: 0 0 0 0 rgba(255, 201, 122, .72), 0 calc(var(--u) * .9) calc(var(--u) * 2.4) rgba(255, 106, 62, .32), inset 0 1px 0 rgba(255, 255, 255, .5);
+    }
+    100% {
+      box-shadow: 0 0 0 calc(var(--u) * 2.6) rgba(255, 201, 122, 0), 0 calc(var(--u) * .9) calc(var(--u) * 2.4) rgba(255, 106, 62, .32), inset 0 1px 0 rgba(255, 255, 255, .5);
+    }
+  }
+
+  @media (max-width: 720px) and (max-aspect-ratio: 1 / 1) {
+    .stage {
+      width: 100vw;
+      height: auto;
+      aspect-ratio: 16 / 9;
+    }
+
+    body::after {
+      content: "↻ 横屏观看效果更佳";
+      position: fixed;
+      left: 50%;
+      top: calc(50% + 28.2vw + 16px);
+      transform: translateX(-50%);
+      font-size: 13px;
+      letter-spacing: .18em;
+      color: rgba(255, 232, 200, .55);
+      white-space: nowrap;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bars i, .live-dot, .star { animation: none; }
+  }
+</style>
+</head>
+<body>
+<main class="stage" id="stage" aria-label="乌龟指挥官骑着坦克穿越夕阳沙漠的动画">
+  <svg id="scene" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" role="img" aria-label="一只戴着飞行护目镜、围着红围巾的乌龟指挥官，骑着坦克穿过夕阳下的沙漠">
+    <defs>
+      <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#0d1027"/>
+        <stop offset=".2" stop-color="#261c49"/>
+        <stop offset=".4" stop-color="#5a2a59"/>
+        <stop offset=".54" stop-color="#a53b5a"/>
+        <stop offset=".65" stop-color="#e3634c"/>
+        <stop offset=".76" stop-color="#ff9c50"/>
+        <stop offset=".9" stop-color="#ffd07c"/>
+        <stop offset="1" stop-color="#ffe6ae"/>
+      </linearGradient>
+
+      <radialGradient id="sunGrad" cx=".5" cy=".34" r=".78">
+        <stop offset="0" stop-color="#fff6d4"/>
+        <stop offset=".42" stop-color="#ffd57b"/>
+        <stop offset=".78" stop-color="#ff9c59"/>
+        <stop offset="1" stop-color="#f26b58"/>
+      </radialGradient>
+
+      <radialGradient id="sunGlow" cx=".5" cy=".5" r=".5">
+        <stop offset="0" stop-color="#ffc06d" stop-opacity=".6"/>
+        <stop offset=".36" stop-color="#ff9b5e" stop-opacity=".26"/>
+        <stop offset="1" stop-color="#ff7d5a" stop-opacity="0"/>
+      </radialGradient>
+
+      <radialGradient id="lampGlow" cx=".5" cy=".5" r=".5">
+        <stop offset="0" stop-color="#fff1b8" stop-opacity=".95"/>
+        <stop offset=".4" stop-color="#ffc66b" stop-opacity=".45"/>
+        <stop offset="1" stop-color="#ffb45c" stop-opacity="0"/>
+      </radialGradient>
+
+      <linearGradient id="mesaGrad" gradientUnits="userSpaceOnUse" x1="0" y1="500" x2="0" y2="660">
+        <stop offset="0" stop-color="#a84f72"/>
+        <stop offset=".55" stop-color="#7b3b62"/>
+        <stop offset="1" stop-color="#5a3058"/>
+      </linearGradient>
+
+      <linearGradient id="duneFarGrad" gradientUnits="userSpaceOnUse" x1="0" y1="618" x2="0" y2="780">
+        <stop offset="0" stop-color="#e57b56"/>
+        <stop offset=".45" stop-color="#b4525a"/>
+        <stop offset="1" stop-color="#703a54"/>
+      </linearGradient>
+
+      <linearGradient id="duneMidGrad" gradientUnits="userSpaceOnUse" x1="0" y1="660" x2="0" y2="820">
+        <stop offset="0" stop-color="#8b4354"/>
+        <stop offset=".5" stop-color="#5e324a"/>
+        <stop offset="1" stop-color="#35253e"/>
+      </linearGradient>
+
+      <linearGradient id="groundGrad" gradientUnits="userSpaceOnUse" x1="0" y1="726" x2="0" y2="900">
+        <stop offset="0" stop-color="#4c3442"/>
+        <stop offset=".5" stop-color="#32263b"/>
+        <stop offset="1" stop-color="#1d192b"/>
+      </linearGradient>
+
+      <linearGradient id="hullGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#8daa70"/>
+        <stop offset=".4" stop-color="#617f5a"/>
+        <stop offset=".8" stop-color="#3a5546"/>
+        <stop offset="1" stop-color="#2a4037"/>
+      </linearGradient>
+
+      <linearGradient id="turretGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#a0ba83"/>
+        <stop offset=".42" stop-color="#698a64"/>
+        <stop offset="1" stop-color="#3d5947"/>
+      </linearGradient>
+
+      <linearGradient id="barrelGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#93ab7f"/>
+        <stop offset=".45" stop-color="#607a60"/>
+        <stop offset="1" stop-color="#30443a"/>
+      </linearGradient>
+
+      <radialGradient id="shellGrad" cx=".34" cy=".24" r=".92">
+        <stop offset="0" stop-color="#f2b06a"/>
+        <stop offset=".5" stop-color="#c67a3c"/>
+        <stop offset="1" stop-color="#7c4124"/>
+      </radialGradient>
+
+      <linearGradient id="skinGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#cdf07d"/>
+        <stop offset=".45" stop-color="#8bd251"/>
+        <stop offset="1" stop-color="#4f9f3f"/>
+      </linearGradient>
+
+      <linearGradient id="capGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#a06441"/>
+        <stop offset="1" stop-color="#5a3424"/>
+      </linearGradient>
+
+      <radialGradient id="lensGrad" cx=".35" cy=".3" r=".8">
+        <stop offset="0" stop-color="#c7fff4"/>
+        <stop offset=".45" stop-color="#6dc9cf"/>
+        <stop offset="1" stop-color="#2a6678"/>
+      </radialGradient>
+
+      <clipPath id="sunClip">
+        <circle cx="1160" cy="420" r="148"/>
+      </clipPath>
+
+      <clipPath id="hullClip">
+        <path d="M 512 654 Q 516 618 540 602 Q 558 590 598 586 L 746 574 L 824 580 L 904 574 L 1014 597 Q 1046 604 1062 636 L 1074 660 Q 1078 676 1058 680 L 534 682 Q 508 678 512 654 Z"/>
+      </clipPath>
+
+      <clipPath id="shellClip">
+        <path d="M 672 508 C 658 430 680 352 758 326 C 822 310 866 352 868 420 C 869 456 852 494 830 512 Z"/>
+      </clipPath>
+
+      <clipPath id="turtleClip">
+        <rect x="480" y="160" width="540" height="376"/>
+      </clipPath>
+
+      <!-- repeating background tiles -->
+      <g id="cloudTile">
+        <g fill="#ffb183">
+          <rect x="92" y="160" width="238" height="17" rx="8.5" opacity=".34"/>
+          <rect x="156" y="142" width="150" height="14" rx="7" opacity=".24"/>
+          <rect x="560" y="242" width="286" height="15" rx="7.5" opacity=".26"/>
+          <rect x="632" y="226" width="150" height="13" rx="6.5" opacity=".2"/>
+          <rect x="1030" y="136" width="220" height="14" rx="7" opacity=".22"/>
+          <rect x="1240" y="286" width="262" height="16" rx="8" opacity=".24"/>
+          <rect x="1316" y="270" width="128" height="12" rx="6" opacity=".2"/>
+          <rect x="1450" y="202" width="118" height="12" rx="6" opacity=".16"/>
+        </g>
+        <g fill="#ff8d79">
+          <rect x="300" y="328" width="210" height="12" rx="6" opacity=".2"/>
+          <rect x="802" y="356" width="240" height="12" rx="6" opacity=".18"/>
+          <rect x="1440" y="374" width="170" height="12" rx="6" opacity=".18"/>
+        </g>
+      </g>
+
+      <g id="mesaTile">
+        <g fill="url(#mesaGrad)">
+          <path d="M 50 660 L 86 590 L 108 574 L 110 532 L 150 520 L 200 520 L 218 538 L 222 572 L 252 586 L 296 660 Z"/>
+          <path d="M 420 660 L 454 606 L 458 560 L 494 550 L 526 568 L 556 660 Z"/>
+          <path d="M 830 660 L 862 584 L 880 570 L 882 522 L 930 506 L 1002 510 L 1022 534 L 1026 570 L 1062 588 L 1096 660 Z"/>
+          <path d="M 1200 660 L 1238 602 L 1242 554 L 1292 542 L 1336 562 L 1372 602 L 1408 660 Z"/>
+          <path d="M 1480 660 L 1508 610 L 1548 596 L 1600 660 Z"/>
+        </g>
+        <g fill="#ffb36e" opacity=".24">
+          <path d="M 1002 510 L 1022 534 L 1026 570 L 1062 588 L 1096 660 L 1054 660 L 1030 598 L 1008 582 L 1004 538 Z"/>
+          <path d="M 218 538 L 222 572 L 252 586 L 296 660 L 262 660 L 234 594 L 206 580 L 206 540 Z"/>
+          <path d="M 1336 562 L 1372 602 L 1408 660 L 1378 660 L 1348 610 L 1320 588 L 1324 566 Z"/>
+        </g>
+      </g>
+
+      <path id="duneFarShape" fill="url(#duneFarGrad)"/>
+      <path id="duneMidShape" fill="url(#duneMidGrad)"/>
+      <path id="groundShape" fill="url(#groundGrad)"/>
+      <path id="fgShape" fill="#0f0c1a"/>
+      <path id="fgRim" fill="none" stroke="#ffa06c" stroke-width="3" opacity=".24"/>
+
+      <g id="tuft">
+        <path d="M -22 0 Q -30 -34 -50 -58 Q -20 -42 -12 -20 Q -12 -50 0 -76 Q 6 -46 4 -22 Q 20 -44 44 -54 Q 24 -30 16 0 Z"/>
+      </g>
+
+      <g id="groundTile">
+        <use href="#groundShape"/>
+        <g fill="none" stroke="#ffbf82" stroke-linecap="round" opacity=".22">
+          <path d="M 90 765 Q 140 760 190 764" stroke-width="3"/>
+          <path d="M 430 786 Q 500 780 560 786" stroke-width="2.5"/>
+          <path d="M 840 758 Q 900 754 960 759" stroke-width="3"/>
+          <path d="M 1200 792 Q 1270 786 1340 791" stroke-width="2.5"/>
+          <path d="M 1450 764 Q 1500 760 1540 764" stroke-width="3"/>
+        </g>
+        <g fill="#1b1627" opacity=".55">
+          <ellipse cx="260" cy="778" rx="18" ry="6"/>
+          <ellipse cx="720" cy="796" rx="24" ry="7"/>
+          <ellipse cx="1090" cy="770" rx="14" ry="5"/>
+          <ellipse cx="1390" cy="800" rx="21" ry="6"/>
+          <ellipse cx="1580" cy="752" rx="10" ry="4"/>
+        </g>
+        <g fill="#ffbd7c" opacity=".25">
+          <circle cx="340" cy="762" r="3"/>
+          <circle cx="610" cy="792" r="2.5"/>
+          <circle cx="980" cy="775" r="3"/>
+          <circle cx="1310" cy="760" r="2.5"/>
+          <circle cx="1510" cy="788" r="3"/>
+        </g>
+      </g>
+
+      <g id="fgTile">
+        <use href="#fgShape"/>
+        <use href="#fgRim"/>
+        <g fill="#0f0c1a">
+          <use href="#tuft" transform="translate(180 884) scale(1.05)"/>
+          <use href="#tuft" transform="translate(520 884) scale(.72)"/>
+          <use href="#tuft" transform="translate(900 886) scale(1.2)"/>
+          <use href="#tuft" transform="translate(1260 886) scale(.85)"/>
+          <use href="#tuft" transform="translate(1510 886) scale(1.05)"/>
+          <path d="M 330 892 Q 348 856 380 854 Q 402 858 414 892 Z"/>
+          <path d="M 1060 894 Q 1080 862 1118 860 Q 1142 866 1154 894 Z"/>
+          <path d="M 1380 896 Q 1394 872 1420 870 Q 1438 874 1450 896 Z"/>
+        </g>
+      </g>
+
+      <!-- wheels -->
+      <g id="roadWheel">
+        <circle r="25" fill="#2d3838" stroke="#12181b" stroke-width="4"/>
+        <circle r="18" fill="#4c5b53" stroke="#1f2a2a" stroke-width="2.5"/>
+        <g fill="#1a2427">
+          <circle cx="12" cy="0" r="4.2"/>
+          <circle cx="3.7" cy="11.4" r="4.2"/>
+          <circle cx="-9.7" cy="7.1" r="4.2"/>
+          <circle cx="-9.7" cy="-7.1" r="4.2"/>
+          <circle cx="3.7" cy="-11.4" r="4.2"/>
+        </g>
+        <circle r="6.5" fill="#cdb983" stroke="#3b463c" stroke-width="2.2"/>
+        <circle r="2" fill="#3b463c"/>
+        <path d="M -16 -12 A 20 20 0 0 1 -4 -20" fill="none" stroke="#ffd28a" stroke-width="2" opacity=".35" stroke-linecap="round"/>
+      </g>
+
+      <g id="driveWheel">
+        <circle r="31" fill="#35413f" stroke="#10161a" stroke-width="4"/>
+        <circle r="26.5" fill="none" stroke="#67766c" stroke-width="6" stroke-dasharray="5 8"/>
+        <circle r="18.5" fill="#4c5b53" stroke="#1f2a2a" stroke-width="2.5"/>
+        <g fill="#1a2427">
+          <circle cx="11" cy="0" r="4"/>
+          <circle cx="3.4" cy="10.5" r="4"/>
+          <circle cx="-8.9" cy="6.5" r="4"/>
+          <circle cx="-8.9" cy="-6.5" r="4"/>
+          <circle cx="3.4" cy="-10.5" r="4"/>
+        </g>
+        <circle r="7.5" fill="#cdb983" stroke="#3b463c" stroke-width="2.2"/>
+        <circle r="2.3" fill="#3b463c"/>
+      </g>
+    </defs>
+
+    <!-- SKY -->
+    <rect x="0" y="0" width="1600" height="900" fill="url(#skyGrad)"/>
+    <g id="stars"></g>
+
+    <!-- SUN -->
+    <g aria-hidden="true">
+      <circle cx="1160" cy="420" r="360" fill="url(#sunGlow)"/>
+      <circle cx="1160" cy="420" r="148" fill="url(#sunGrad)"/>
+      <g clip-path="url(#sunClip)" fill="#b4435b" opacity=".55">
+        <rect x="1000" y="470" width="330" height="5"/>
+        <rect x="1000" y="493" width="330" height="7"/>
+        <rect x="1000" y="518" width="330" height="9"/>
+        <rect x="1000" y="544" width="330" height="12"/>
+      </g>
+      <circle cx="1160" cy="420" r="161" fill="none" stroke="#ffe2a3" stroke-width="2" opacity=".2"/>
+    </g>
+
+    <g id="camera">
+      <!-- CLOUDS -->
+      <g id="cloudLayer">
+        <use href="#cloudTile"/>
+        <use href="#cloudTile" x="1600"/>
+      </g>
+
+      <!-- BIRDS -->
+      <g id="birds"></g>
+
+      <!-- FAR MESAS -->
+      <g id="farMesaLayer" opacity=".95">
+        <use href="#mesaTile"/>
+        <use href="#mesaTile" x="1600"/>
+      </g>
+
+      <!-- DUNES -->
+      <g id="duneFarLayer">
+        <use href="#duneFarShape"/>
+        <use href="#duneFarShape" x="1600"/>
+      </g>
+
+      <g id="duneMidLayer">
+        <use href="#duneMidShape"/>
+        <use href="#duneMidShape" x="1600"/>
+      </g>
+
+      <g id="groundLayer">
+        <use href="#groundTile"/>
+        <use href="#groundTile" x="1600"/>
+      </g>
+
+      <!-- TANK + TURTLE COMMANDER -->
+      <g id="tank">
+        <ellipse cx="794" cy="735" rx="292" ry="17" fill="#080a13" opacity=".5"/>
+
+        <!-- exhaust pipe -->
+        <path d="M 722 594 L 704 550 L 692 554 L 710 598 Z" fill="#3b4742" stroke="#1a2226" stroke-width="4" stroke-linejoin="round"/>
+        <rect x="685" y="543" width="20" height="11" rx="3" fill="#56635b" stroke="#1a2226" stroke-width="3.5" transform="rotate(22 695 548)"/>
+
+        <!-- tracks -->
+        <rect x="520" y="660" width="520" height="72" rx="36" fill="#1b2127" stroke="#0d1116" stroke-width="5"/>
+        <rect id="trackDashes" x="528" y="667" width="504" height="58" rx="29" fill="none" stroke="#56635e" stroke-width="5" stroke-dasharray="14 20"/>
+
+        <g transform="translate(552 696)"><g class="wheel-spin" data-r="31"><use href="#driveWheel"/></g></g>
+        <g transform="translate(612 696)"><g class="wheel-spin" data-r="24"><use href="#roadWheel"/></g></g>
+        <g transform="translate(674 696)"><g class="wheel-spin" data-r="24"><use href="#roadWheel"/></g></g>
+        <g transform="translate(736 696)"><g class="wheel-spin" data-r="24"><use href="#roadWheel"/></g></g>
+        <g transform="translate(798 696)"><g class="wheel-spin" data-r="24"><use href="#roadWheel"/></g></g>
+        <g transform="translate(860 696)"><g class="wheel-spin" data-r="24"><use href="#roadWheel"/></g></g>
+        <g transform="translate(922 696)"><g class="wheel-spin" data-r="24"><use href="#roadWheel"/></g></g>
+        <g transform="translate(1006 696)"><g class="wheel-spin" data-r="31"><use href="#driveWheel"/></g></g>
+
+        <!-- hull -->
+        <g id="hull">
+          <path d="M 512 654 Q 516 618 540 602 Q 558 590 598 586 L 746 574 L 824 580 L 904 574 L 1014 597 Q 1046 604 1062 636 L 1074 660 Q 1078 676 1058 680 L 534 682 Q 508 678 512 654 Z" fill="url(#hullGrad)" stroke="#1b2a24" stroke-width="5" stroke-linejoin="round"/>
+
+          <g clip-path="url(#hullClip)">
+            <path d="M 520 600 L 654 584 L 694 614 L 660 690 L 512 678 Z" fill="#2c4739" opacity=".55"/>
+            <path d="M 862 566 L 984 588 L 1032 652 L 940 688 L 868 632 Z" fill="#2c4739" opacity=".46"/>
+            <path d="M 700 566 L 776 572 L 800 646 L 742 686 L 692 634 Z" fill="#b9d38f" opacity=".16"/>
+            <path d="M 0 648 L 1600 648 L 1600 700 L 0 700 Z" fill="#13231e" opacity=".32"/>
+            <path d="M 944 584 L 962 588 L 992 684 L 972 684 Z" fill="#f6dca6" opacity=".86"/>
+            <path d="M 969 589 L 978 591 L 1008 684 L 998 684 Z" fill="#f6dca6" opacity=".55"/>
+          </g>
+
+          <path d="M 534 602 Q 552 591 598 586 L 746 575 L 824 580 L 904 574 L 1014 597" fill="none" stroke="#ffd28a" stroke-width="3" stroke-linecap="round" opacity=".55"/>
+
+          <path d="M 830 588 L 830 672" stroke="#17261f" stroke-width="3" opacity=".32"/>
+          <path d="M 752 590 L 752 670" stroke="#17261f" stroke-width="3" opacity=".26"/>
+          <path d="M 586 660 L 690 658" stroke="#17261f" stroke-width="3" opacity=".22"/>
+
+          <!-- commander emblem -->
+          <g>
+            <circle cx="580" cy="632" r="22" fill="#f4dfb0" stroke="#2b3d32" stroke-width="3.5"/>
+            <path d="M 568 629 C 570 618 586 613 592 622 C 596 631 591 641 579 643 C 568 642 565 635 568 629 Z" fill="#c9793a" stroke="#6e3b22" stroke-width="2"/>
+            <path d="M 574 627 L 582 620 L 590 627 M 578 634 L 584 627 L 590 634" fill="none" stroke="#6e3b22" stroke-width="1.8" stroke-linecap="round"/>
+          </g>
+          <text x="668" y="648" text-anchor="middle" font-size="40" font-weight="900" fill="#f7e2b3" opacity=".92" letter-spacing="1">07</text>
+
+          <g fill="#d9d0a8" opacity=".5">
+            <circle cx="560" cy="668" r="3.2"/>
+            <circle cx="704" cy="668" r="3.2"/>
+            <circle cx="844" cy="664" r="3.2"/>
+            <circle cx="900" cy="658" r="3.2"/>
+            <circle cx="610" cy="596" r="3"/>
+            <circle cx="724" cy="584" r="3"/>
+            <circle cx="892" cy="582" r="3"/>
+          </g>
+
+          <!-- headlight -->
+          <circle cx="1034" cy="624" r="46" fill="url(#lampGlow)" opacity=".75"/>
+          <circle cx="1034" cy="624" r="13" fill="#ffe6a6" stroke="#2b3d32" stroke-width="4"/>
+          <circle cx="1036" cy="622" r="6.5" fill="#fff9e2"/>
+        </g>
+
+        <!-- turret + turtle commander -->
+        <g id="turretRot">
+          <path id="antenna" d="M 724 542 Q 696 492 668 448" fill="none" stroke="#26342c" stroke-width="4" stroke-linecap="round"/>
+          <circle id="antennaTip" cx="668" cy="448" r="4.5" fill="#ffb05c"/>
+
+          <!-- base ring -->
+          <ellipse cx="814" cy="592" rx="112" ry="13" fill="#24362d" stroke="#15231d" stroke-width="4"/>
+
+          <!-- open hatch lid -->
+          <g transform="rotate(-22 752 508)">
+            <ellipse cx="714" cy="484" rx="48" ry="17" fill="#68845f" stroke="#1e2f27" stroke-width="5"/>
+            <ellipse cx="714" cy="481" rx="35" ry="9.5" fill="#3d5644"/>
+          </g>
+
+          <!-- dome -->
+          <path d="M 702 590 C 708 558 726 530 756 516 C 784 503 830 501 864 512 C 896 524 916 554 930 590 Z" fill="url(#turretGrad)" stroke="#1b2b24" stroke-width="5" stroke-linejoin="round"/>
+          <path d="M 726 556 C 738 532 756 520 784 511" fill="none" stroke="#ffd28a" stroke-width="3.5" stroke-linecap="round" opacity=".5"/>
+          <path d="M 846 522 C 874 532 898 556 912 584" fill="none" stroke="#20362c" stroke-width="3" stroke-linecap="round" opacity=".36"/>
+          <g fill="#d9d0a8" opacity=".42">
+            <circle cx="730" cy="576" r="3"/>
+            <circle cx="760" cy="566" r="3"/>
+            <circle cx="890" cy="562" r="3"/>
+            <circle cx="914" cy="578" r="3"/>
+          </g>
+
+          <!-- periscope -->
+          <g transform="rotate(22 892 530)">
+            <rect x="878" y="521" width="30" height="16" rx="3.5" fill="#46614d" stroke="#1a2a23" stroke-width="3.5"/>
+            <rect x="896" y="525" width="11" height="8" rx="2" fill="#9cf2df" stroke="#1a2a23" stroke-width="2"/>
+          </g>
+
+          <!-- hatch opening -->
+          <ellipse cx="800" cy="516" rx="54" ry="13" fill="#13201b" stroke="#1f3329" stroke-width="5"/>
+
+          <!-- TURTLE COMMANDER (origin at hatch 800,516) -->
+          <g clip-path="url(#turtleClip)">
+            <g id="turtle">
+              <!-- shell -->
+              <path d="M 672 508 C 658 430 680 352 758 326 C 822 310 866 352 868 420 C 869 456 852 494 830 512 Z" fill="url(#shellGrad)" stroke="#5a2d1b" stroke-width="5" stroke-linejoin="round"/>
+              <g clip-path="url(#shellClip)">
+                <g fill="none" stroke="#6f3a20" stroke-width="3.4" opacity=".62" stroke-linejoin="round">
+                  <path d="M 738 336 L 786 326 L 838 352 L 842 400 L 796 424 L 748 410 L 722 372 Z"/>
+                  <path d="M 690 430 L 736 408 L 784 420 L 800 462 L 778 506 L 726 506 L 696 470 Z"/>
+                  <path d="M 842 400 L 874 380 L 890 432 L 868 474 L 836 464 L 824 432 Z"/>
+                </g>
+                <path d="M 676 440 C 680 380 712 344 756 326" fill="none" stroke="#ffd7a3" stroke-width="4" stroke-linecap="round" opacity=".42"/>
+              </g>
+              <path d="M 672 508 C 706 528 790 528 830 512 L 822 492 C 768 506 706 504 678 490 Z" fill="#e3a75e" stroke="#5a2d1b" stroke-width="4.5" stroke-linejoin="round"/>
+              <path d="M 690 500 C 724 512 780 512 814 502" fill="none" stroke="#ffe0ae" stroke-width="3" stroke-linecap="round" opacity=".5"/>
+
+              <!-- scarf tails -->
+              <path id="scarfB" fill="#d63e2e"/>
+              <path id="scarfA" fill="#ff5a3b" stroke="#b93027" stroke-width="3" stroke-linejoin="round"/>
+
+              <!-- neck + chest -->
+              <path d="M 764 500 C 762 454 772 418 800 398 C 828 378 864 370 894 376 L 900 426 C 868 434 834 446 824 488 Z" fill="url(#skinGrad)" stroke="#2f6a32" stroke-width="4.5" stroke-linejoin="round"/>
+              <path d="M 870 428 C 874 408 886 394 900 386" fill="none" stroke="#e0f59b" stroke-width="7" stroke-linecap="round" opacity=".32"/>
+
+              <!-- scarf wrap + knot -->
+              <path d="M 766 392 C 786 382 820 378 848 386 C 852 394 852 402 848 408 C 818 400 788 408 770 420 C 762 414 762 400 766 392 Z" fill="#ff5a3b" stroke="#b32e26" stroke-width="3.2" stroke-linejoin="round"/>
+              <path d="M 782 394 C 800 388 822 388 840 394" fill="none" stroke="#ffb073" stroke-width="2.5" stroke-linecap="round" opacity=".55"/>
+              <ellipse cx="764" cy="406" rx="15" ry="13" fill="#ff6845" stroke="#b32e26" stroke-width="3.2" transform="rotate(-18 764 406)"/>
+
+              <!-- head -->
+              <path d="M 826 358 C 834 328 866 314 896 324 C 918 331 934 348 940 366 C 946 382 938 398 920 404 C 898 412 860 410 838 398 C 824 388 820 372 826 358 Z" fill="url(#skinGrad)" stroke="#2f6a32" stroke-width="4.5" stroke-linejoin="round"/>
+
+              <!-- cheek + nostrils -->
+              <ellipse cx="858" cy="384" rx="14" ry="7" fill="#ff8a6b" opacity=".3"/>
+              <circle cx="936" cy="370" r="2.2" fill="#2f5c2b" opacity=".7"/>
+              <circle cx="941" cy="376" r="2.2" fill="#2f5c2b" opacity=".7"/>
+
+              <!-- mouth -->
+              <path id="mouthSmile" d="M 906 384 Q 920 394 934 382" fill="none" stroke="#295526" stroke-width="4.5" stroke-linecap="round"/>
+              <g id="mouthOpen" opacity="0">
+                <ellipse cx="921" cy="386" rx="13" ry="10" fill="#3a1c26" stroke="#295526" stroke-width="4"/>
+                <ellipse cx="921" cy="390" rx="7" ry="4" fill="#ff7c6b"/>
+              </g>
+
+              <!-- eyes -->
+              <g id="eye1">
+                <ellipse cx="886" cy="355" rx="15" ry="17" fill="#fff8e6" stroke="#2e5b2a" stroke-width="3"/>
+                <circle cx="892" cy="357" r="7.5" fill="#1f2523"/>
+                <circle cx="889" cy="353" r="2.8" fill="#ffffff"/>
+              </g>
+              <g id="eye2">
+                <ellipse cx="922" cy="363" rx="10" ry="13" fill="#fff8e6" stroke="#2e5b2a" stroke-width="2.6"/>
+                <circle cx="926" cy="364" r="5.5" fill="#1f2523"/>
+                <circle cx="924" cy="361" r="2.2" fill="#ffffff"/>
+              </g>
+              <path d="M 870 341 Q 886 335 902 342" fill="none" stroke="#2f5c2b" stroke-width="4.5" stroke-linecap="round"/>
+
+              <!-- aviator cap -->
+              <path d="M 820 356 C 816 320 848 296 882 299 C 912 302 932 318 942 340 C 918 323 888 318 862 323 C 844 327 830 340 820 356 Z" fill="url(#capGrad)" stroke="#4b2a1d" stroke-width="4" stroke-linejoin="round"/>
+              <path d="M 820 350 C 808 362 808 384 820 398 C 832 394 838 378 834 360 Z" fill="url(#capGrad)" stroke="#4b2a1d" stroke-width="4" stroke-linejoin="round"/>
+              <path d="M 826 332 C 846 312 880 300 908 306" fill="none" stroke="#d28d5e" stroke-width="3" stroke-linecap="round" opacity=".5"/>
+
+              <!-- goggles pushed up -->
+              <path d="M 824 341 C 846 326 902 318 942 334" fill="none" stroke="#3f2a22" stroke-width="8" stroke-linecap="round"/>
+              <g>
+                <circle cx="862" cy="322" r="18.5" fill="#2a4f5a" stroke="#e0ad4c" stroke-width="6"/>
+                <circle cx="862" cy="322" r="12.5" fill="url(#lensGrad)"/>
+                <path d="M 853 318 Q 859 311 868 313" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity=".75"/>
+              </g>
+              <g>
+                <circle cx="905" cy="328" r="16.5" fill="#2a4f5a" stroke="#e0ad4c" stroke-width="6"/>
+                <circle cx="905" cy="328" r="10.5" fill="url(#lensGrad)"/>
+                <path d="M 897 325 Q 902 319 910 321" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" opacity=".75"/>
+              </g>
+
+              <!-- pointing arm -->
+              <g id="armPoint">
+                <path d="M 806 420 C 836 412 870 420 898 436 C 914 446 910 460 894 456 C 866 452 836 446 808 440 Z" fill="url(#skinGrad)" stroke="#2f6a32" stroke-width="4" stroke-linejoin="round"/>
+                <path d="M 890 442 L 902 446 M 888 448 L 900 452" stroke="#2f5c2b" stroke-width="2.6" stroke-linecap="round" opacity=".6"/>
+              </g>
+
+              <!-- resting arm -->
+              <path d="M 822 432 C 848 448 868 472 884 498 C 890 510 880 518 868 510 C 846 492 822 466 808 440 Z" fill="url(#skinGrad)" stroke="#2f6a32" stroke-width="4" stroke-linejoin="round"/>
+              <path d="M 852 472 Q 862 482 870 496" fill="none" stroke="#e0f59b" stroke-width="4" stroke-linecap="round" opacity=".3"/>
+            </g>
+          </g>
+
+          <!-- hatch front rim -->
+          <path d="M 746 516 A 54 13 0 0 0 854 516 L 854 526 A 54 13 0 0 1 746 526 Z" fill="#90aa7a" stroke="#23362c" stroke-width="3.5" stroke-linejoin="round"/>
+          <path d="M 760 520 A 50 11 0 0 0 840 520" fill="none" stroke="#ffd28a" stroke-width="2.5" stroke-linecap="round" opacity=".55"/>
+          <circle cx="776" cy="527" r="2.6" fill="#d9d0a8" opacity=".6"/>
+          <circle cx="824" cy="527" r="2.6" fill="#d9d0a8" opacity=".6"/>
+
+          <!-- mantlet + barrel -->
+          <path d="M 918 540 Q 956 542 962 566 Q 956 592 918 594 Z" fill="#4b6853" stroke="#1b2b24" stroke-width="4.5" stroke-linejoin="round"/>
+          <circle cx="934" cy="556" r="3" fill="#d9d0a8" opacity=".5"/>
+          <circle cx="934" cy="578" r="3" fill="#d9d0a8" opacity=".5"/>
+
+          <g id="barrel">
+            <path d="M 950 553 L 1202 557 L 1202 575 L 950 579 Z" fill="url(#barrelGrad)" stroke="#1e2e27" stroke-width="4" stroke-linejoin="round"/>
+            <path d="M 962 558 L 1168 561.5" fill="none" stroke="#ffd18a" stroke-width="3" stroke-linecap="round" opacity=".48"/>
+            <rect x="1170" y="549" width="50" height="34" rx="9" fill="#374b3e" stroke="#1b2b24" stroke-width="4"/>
+            <rect x="1181" y="556" width="9" height="20" rx="4" fill="#15211c"/>
+            <rect x="1199" y="556" width="9" height="20" rx="4" fill="#15211c"/>
+            <path d="M 1177 554 L 1212 554" fill="none" stroke="#ffd18a" stroke-width="2.6" stroke-linecap="round" opacity=".45"/>
+          </g>
+        </g>
+      </g>
+
+      <!-- FOREGROUND -->
+      <g id="foregroundLayer">
+        <use href="#fgTile"/>
+        <use href="#fgTile" x="1600"/>
+      </g>
+    </g>
+  </svg>
+
+  <canvas id="fx" width="1600" height="900" aria-hidden="true"></canvas>
+  <div class="vignette" aria-hidden="true"></div>
+  <div class="grain" aria-hidden="true"></div>
+
+  <header class="hud hud-top">
+    <div class="brand">
+      <div class="eyebrow">DESERT PATROL · NO.07</div>
+      <h1><span class="solid">SHELL</span><span class="wire">SHOCK</span></h1>
+      <p class="sub">龟甲指挥官<span>·</span>日落远征</p>
+    </div>
+    <div class="telemetry" aria-hidden="true">
+      <div class="tel-top"><span class="live-dot"></span>AUTO PATROL</div>
+      <div class="tel-main"><span id="speedVal">38</span><span class="unit">KM/H</span></div>
+      <div class="bars"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    </div>
+  </header>
+
+  <footer class="hud hud-bottom">
+    <div class="meta">
+      <div class="meta-line">SECTOR 07 · DUNE SEA</div>
+      <div class="hint">点击画面或按 <b>空格</b> 开炮 <span>·</span> 自动巡航中</div>
+    </div>
+    <button class="fire-btn" id="fireBtn" type="button" aria-label="开炮">
+      <span class="btn-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M2.8 14.2 13.6 8.7l1.7 3.7-10.8 5.5z" fill="currentColor"/>
+          <path d="M14 7.4 19.7 4.7l1.7 3.6-5.2 2.5z" fill="currentColor"/>
+          <circle cx="5.7" cy="19" r="2.2" fill="currentColor"/>
+          <circle cx="13.6" cy="17.2" r="2.2" fill="currentColor"/>
+        </svg>
+      </span>
+      <span class="btn-text"><b>开炮</b><small>FIRE</small></span>
+      <kbd>SPACE</kbd>
+    </button>
+  </footer>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const NS = 'http://www.w3.org/2000/svg';
+  const W = 1600;
+  const H = 900;
+  const TAU = Math.PI * 2;
+  const $ = (id) => document.getElementById(id);
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const easeOut = (t) => 1 - Math.pow(1 - t, 3);
+
+  const stage = $('stage');
+  const canvas = $('fx');
+  const ctx = canvas.getContext('2d');
+  const fireBtn = $('fireBtn');
+
+  /* ---------- static world paths (periodic over 1600) ---------- */
+  function ridgeLine(base, waves, step = 20) {
+    const yAt = (x) => base + waves.reduce((sum, [amp, k, ph]) => sum + amp * Math.sin(TAU * k * x / W + ph), 0);
+    let d = `M 0 ${yAt(0).toFixed(2)}`;
+    for (let x = step; x <= W; x += step) d += ` L ${x} ${yAt(x % W).toFixed(2)}`;
+    return d;
+  }
+
+  function ridgePath(base, waves, bottom = 940, step = 20) {
+    return `${ridgeLine(base, waves, step)} L ${W} ${bottom} L 0 ${bottom} Z`;
+  }
+
+  const FG_WAVES = [[16, 2, 1.1], [7, 5, 2.4]];
+  $('duneFarShape').setAttribute('d', ridgePath(638, [[13, 2, 0.6], [6, 5, 1.8], [3.5, 9, 0.2]]));
+  $('duneMidShape').setAttribute('d', ridgePath(678, [[14, 2, 2.2], [7, 4, 0.4], [3.5, 7, 2.6]]));
+  $('groundShape').setAttribute('d', ridgePath(733, [[3.2, 3, 1.2], [1.6, 7, 0.4]]));
+  $('fgShape').setAttribute('d', ridgePath(858, FG_WAVES));
+  $('fgRim').setAttribute('d', ridgeLine(858, FG_WAVES));
+
+  /* ---------- stars ---------- */
+  (() => {
+    let seed = 20261214;
+    const rnd = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+    const layer = $('stars');
+    for (let i = 0; i < 46; i++) {
+      const c = document.createElementNS(NS, 'circle');
+      const x = rnd() * 1540 + 20;
+      const y = 24 + rnd() * 300;
+      c.setAttribute('cx', x.toFixed(1));
+      c.setAttribute('cy', y.toFixed(1));
+      c.setAttribute('r', (0.6 + rnd() * 1.6).toFixed(2));
+      c.setAttribute('fill', rnd() > 0.3 ? '#fff1d6' : '#ffd0a0');
+      c.setAttribute('class', 'star');
+      c.style.animationDuration = `${(2.6 + rnd() * 4).toFixed(2)}s`;
+      c.style.animationDelay = `${(-rnd() * 6).toFixed(2)}s`;
+      layer.appendChild(c);
+    }
+  })();
+
+  /* ---------- birds ---------- */
+  const birds = [];
+  (() => {
+    const homes = [
+      [1128, 302], [1172, 280], [1212, 318], [1256, 294],
+      [1310, 332], [1368, 286], [1068, 334],
+    ];
+    const layer = $('birds');
+    homes.forEach(([hx, hy], i) => {
+      const g = document.createElementNS(NS, 'g');
+      const p = document.createElementNS(NS, 'path');
+      p.setAttribute('d', 'M -15 0 Q -7 -10 0 0 Q 7 -10 15 0');
+      p.setAttribute('fill', 'none');
+      p.setAttribute('stroke', '#301a36');
+      p.setAttribute('stroke-width', '3.4');
+      p.setAttribute('stroke-linecap', 'round');
+      p.setAttribute('stroke-linejoin', 'round');
+      g.appendChild(p);
+      layer.appendChild(g);
+      birds.push({
+        g, p,
+        hx, hy, x: hx, y: hy, vx: 0, vy: 0,
+        sc: 0.7 + (i % 3) * 0.16,
+        phase: i * 1.27,
+        ox: (i % 2 ? -1 : 1) * (28 + (i * 13) % 26),
+        oy: -(42 + (i * 17) % 44),
+      });
+    });
+  })();
+
+  /* ---------- canvas sizing (matches SVG slice mapping) ---------- */
+  function resizeCanvas() {
+    const r = stage.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = Math.max(1, Math.round(r.width * dpr));
+    canvas.height = Math.max(1, Math.round(r.height * dpr));
+    const scale = Math.max(r.width / W, r.height / H);
+    const ox = (r.width - W * scale) / 2;
+    const oy = (r.height - H * scale) / 2;
+    ctx.setTransform(dpr * scale, 0, 0, dpr * scale, dpr * ox, dpr * oy);
+    stage.style.setProperty('--u', `${(r.width / 100).toFixed(3)}px`);
+  }
+  new ResizeObserver(resizeCanvas).observe(stage);
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  /* ---------- particle sprites ---------- */
+  function makeSprite(rgb, peak, midStop) {
+    const size = 128;
+    const c = document.createElement('canvas');
+    c.width = c.height = size;
+    const g = c.getContext('2d');
+    const grad = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+    grad.addColorStop(0, `rgba(${rgb},${peak})`);
+    grad.addColorStop(midStop, `rgba(${rgb},${(peak * 0.8).toFixed(3)})`);
+    grad.addColorStop(0.55, `rgba(${rgb},${(peak * 0.26).toFixed(3)})`);
+    grad.addColorStop(1, `rgba(${rgb},0)`);
+    g.fillStyle = grad;
+    g.fillRect(0, 0, size, size);
+    return c;
+  }
+
+  const SPR = {
+    dust: makeSprite('228, 174, 138', 0.5, 0.07),
+    smoke: makeSprite('96, 86, 110', 0.58, 0.2),
+    steam: makeSprite('255, 228, 200', 0.55, 0.18),
+    dark: makeSprite('40, 36, 56', 0.55, 0.24),
+    glow: makeSprite('255, 237, 188', 0.96, 0.13),
+    fire: makeSprite('255, 142, 66', 0.9, 0.18),
+  };
+
+  /* ---------- state ---------- */
+  const state = {
+    t: 0,
+    dist: 0,
+    autoTimer: 1.65,
+    cooldown: 0,
+    aim: -1.0,
+    aimTarget: -1.0,
+    aimHold: 0,
+    recoil: 0,
+    kickX: 0,
+    kickV: 0,
+    shake: 0,
+    bob: 0,
+    duck: 0,
+    duckHold: 0,
+    mouth: 0,
+    arm: 0,
+    blinkTimer: 2.3,
+    blink: 0,
+    alarm: 0,
+    exhaustAcc: 0,
+    dustAcc: 0,
+    lastSpeedTick: -1,
+    shells: [],
+  };
+
+  const particles = [];
+  const rings = [];
+
+  function addParticle(p) {
+    p.age = 0;
+    p.vx = p.vx || 0;
+    p.vy = p.vy || 0;
+    p.grav = p.grav || 0;
+    p.drag = p.drag || 0;
+    p.rot = p.rot || 0;
+    p.vr = p.vr || 0;
+    p.fadeIn = p.fadeIn || 0.08;
+    p.fadePow = p.fadePow || 1.15;
+    particles.push(p);
+  }
+
+  function turretPoint(lx, ly) {
+    const a = state.aim * Math.PI / 180;
+    const px = 806;
+    const py = 592;
+    const dx = lx - px;
+    const dy = ly - py;
+    return {
+      x: px + dx * Math.cos(a) - dy * Math.sin(a) + state.kickX,
+      y: py + dx * Math.sin(a) + dy * Math.cos(a) + state.bob,
+    };
+  }
+
+  function localTankPoint(x, y) {
+    return { x: x + state.kickX, y: y + state.bob };
+  }
+
+  /* ---------- effect spawners ---------- */
+  function spawnExhaust() {
+    const p = localTankPoint(696, 548);
+    addParticle({
+      kind: 'soft', spr: Math.random() > 0.45 ? SPR.smoke : SPR.dark,
+      x: p.x + rand(-3, 3), y: p.y + rand(-2, 2),
+      vx: -70 - rand(0, 50), vy: -34 - rand(0, 26),
+      r0: 4, r1: rand(18, 32), life: rand(0.7, 1.25),
+      alpha: rand(0.2, 0.36), drag: 0.45,
+    });
+  }
+
+  function spawnDust() {
+    addParticle({
+      kind: 'soft', spr: SPR.dust,
+      x: 562 + state.kickX + rand(-26, 18),
+      y: 726 + state.bob * 0.4 + rand(0, 9),
+      vx: rand(-150, -55), vy: rand(-24, -4),
+      r0: rand(8, 14), r1: rand(54, 92),
+      life: rand(1.0, 1.9), alpha: rand(0.15, 0.27),
+      drag: 0.5, fadeIn: 0.16, fadePow: 1.4,
+    });
+  }
+
+  function spawnMuzzleFx(x, y) {
+    addParticle({ kind: 'flash', x: x + 18, y: y - 2, size: 138, life: 0.14, rot: rand(-0.3, 0.3), seed: rand(0, 9) });
+    addParticle({ kind: 'glow', spr: SPR.glow, x: x + 8, y, r0: 52, r1: 104, life: 0.17, alpha: 0.95 });
+    addParticle({ kind: 'glow', spr: SPR.fire, x: x + 22, y, r0: 34, r1: 88, life: 0.22, alpha: 0.7 });
+    rings.push({ x: x + 14, y, r0: 16, r1: 78, life: 0.22, age: 0, color: '255, 226, 170', width: 5, add: true });
+    rings.push({ x: x + 14, y, r0: 10, r1: 112, life: 0.32, age: 0, color: '255, 164, 96', width: 3, add: true });
+
+    for (let i = 0; i < 15; i++) {
+      const a = rand(-0.32, 0.28);
+      const sp = rand(130, 480);
+      addParticle({
+        kind: 'soft', spr: i % 3 === 0 ? SPR.smoke : SPR.steam,
+        x: x + rand(0, 34), y: y + rand(-7, 7),
+        vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - rand(0, 46),
+        r0: rand(9, 16), r1: rand(46, 86),
+        life: rand(0.7, 1.35), alpha: rand(0.34, 0.54), drag: 1.9,
+      });
+    }
+    for (let i = 0; i < 5; i++) {
+      addParticle({
+        kind: 'soft', spr: SPR.steam,
+        x: x + rand(-4, 26), y: y + rand(-8, 8),
+        vx: rand(10, 80), vy: -rand(14, 42),
+        r0: rand(8, 13), r1: rand(34, 56),
+        life: rand(0.9, 1.5), alpha: rand(0.26, 0.4), drag: 1.2,
+      });
+    }
+    for (let i = 0; i < 15; i++) {
+      const a = rand(-0.34, 0.28);
+      const sp = rand(280, 760);
+      addParticle({
+        kind: 'spark', x: x + rand(0, 16), y: y + rand(-5, 5),
+        vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+        grav: 240, life: rand(0.18, 0.42), width: rand(1.8, 3.4),
+      });
+    }
+  }
+
+  function spawnImpact(x, y) {
+    state.shake = Math.max(state.shake, 7.5);
+    addParticle({ kind: 'flash', x, y: y - 12, size: 210, life: 0.2, rot: rand(0, 6), seed: rand(0, 9) });
+    addParticle({ kind: 'glow', spr: SPR.glow, x, y: y - 10, r0: 45, r1: 170, life: 0.46, alpha: 1 });
+    for (let i = 0; i < 6; i++) {
+      addParticle({
+        kind: 'glow', spr: SPR.glow,
+        x: x + rand(-36, 36), y: y - 16 + rand(-26, 8),
+        vx: rand(-40, 40), vy: rand(-100, -30),
+        r0: rand(24, 38), r1: rand(58, 92),
+        life: rand(0.3, 0.5), alpha: 0.8, drag: 1.4,
+      });
+    }
+    for (let i = 0; i < 13; i++) {
+      addParticle({
+        kind: 'glow', spr: SPR.fire,
+        x: x + rand(-36, 36), y: y - 16 + rand(-32, 12),
+        vx: rand(-70, 70), vy: -rand(30, 150),
+        r0: rand(18, 32), r1: rand(62, 114),
+        life: rand(0.4, 0.9), alpha: rand(0.72, 0.95), drag: 1.45,
+      });
+    }
+    for (let i = 0; i < 28; i++) {
+      const a = rand(0, TAU);
+      const sp = rand(24, 150);
+      const dark = i % 4 === 0;
+      addParticle({
+        kind: 'soft', spr: dark ? SPR.dark : SPR.smoke,
+        x: x + rand(-30, 30), y: y - 12 + rand(-22, 14),
+        vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.6 - rand(38, 126),
+        r0: rand(14, 26), r1: rand(82, 144),
+        life: rand(1.1, 2.3), alpha: rand(0.4, 0.62), drag: 1.0,
+      });
+    }
+    for (let i = 0; i < 40; i++) {
+      const a = rand(-Math.PI, 0);
+      const sp = rand(140, 580);
+      addParticle({
+        kind: 'spark', x: x + rand(-14, 14), y: y - 8 + rand(-10, 6),
+        vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+        grav: 460, life: rand(0.32, 0.9), width: rand(1.8, 4),
+      });
+    }
+    for (let i = 0; i < 16; i++) {
+      const a = rand(-Math.PI * 0.9, -Math.PI * 0.1);
+      const sp = rand(90, 290);
+      addParticle({
+        kind: 'debris', x: x + rand(-16, 16), y: y - 6,
+        vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+        grav: 560, life: rand(0.6, 1.3),
+        size: rand(4, 9), rot: rand(0, 6), vr: rand(-11, 11),
+        color: i % 3 ? '#3a2432' : '#ffb15e',
+      });
+    }
+    rings.push({ x, y: y - 10, r0: 14, r1: 152, life: 0.34, age: 0, color: '255, 204, 130', width: 7, add: true });
+    rings.push({ x, y: y - 6, r0: 22, r1: 188, life: 0.62, age: 0, color: '54, 38, 52', width: 12, add: false });
+    for (let i = 0; i < 15; i++) {
+      const a = rand(0, Math.PI);
+      addParticle({
+        kind: 'soft', spr: SPR.dust,
+        x: x + rand(-24, 24), y: y + rand(-4, 10),
+        vx: Math.cos(a) * rand(40, 170), vy: -rand(8, 44),
+        r0: rand(10, 18), r1: rand(48, 86),
+        life: rand(0.9, 1.7), alpha: rand(0.2, 0.34), drag: 1.2, fadePow: 1.35,
+      });
+    }
+  }
+
+  /* ---------- fire! ---------- */
+  function fire() {
+    if (state.cooldown > 0) return;
+    state.cooldown = 0.32;
+    state.autoTimer = rand(3.4, 4.3);
+    state.aimTarget = -4.6;
+    state.aimHold = 0.55;
+    state.recoil = 38;
+    state.kickV -= 170;
+    state.shake = Math.max(state.shake, 11);
+    state.duck = 1;
+    state.duckHold = 0.13;
+    state.mouth = 0.5;
+    state.arm = 1;
+    state.alarm = 1;
+
+    const m = turretPoint(1222, 566);
+    spawnMuzzleFx(m.x, m.y);
+
+    const tx = rand(1332, 1416);
+    const ty = rand(602, 640);
+    const peakY = rand(344, 392);
+    state.shells.push({
+      sx: m.x, sy: m.y,
+      cx: (m.x + tx) / 2 + rand(-20, 30),
+      cy: 2 * peakY - (m.y + ty) / 2,
+      tx, ty,
+      t: 0, dur: rand(0.52, 0.62),
+    });
+
+    fireBtn.classList.remove('pulse');
+    void fireBtn.offsetWidth;
+    fireBtn.classList.add('pulse');
+  }
+
+  /* ---------- scarf ---------- */
+  function ribbon(x0, y0, len, amp, phase, w0, lift) {
+    const N = 28;
+    const top = [];
+    const bot = [];
+    const pt = (u) => {
+      const env = Math.pow(u, 0.8);
+      return {
+        x: x0 - len * u,
+        y: y0 + lift * u
+          + Math.sin(u * 6.2 - phase) * amp * env
+          + Math.sin(u * 11.5 - phase * 1.35 + 1.1) * amp * 0.3 * env,
+      };
+    };
+    for (let i = 0; i <= N; i++) {
+      const u = i / N;
+      const p = pt(u);
+      const p1 = pt(Math.max(0, u - 0.015));
+      const p2 = pt(Math.min(1, u + 0.015));
+      const dx = p2.x - p1.x;
+      const dy = p2.y - p1.y;
+      const l = Math.hypot(dx, dy) || 1;
+      const nx = -dy / l;
+      const ny = dx / l;
+      const w = w0 * (1 - 0.5 * u);
+      top.push([p.x + nx * w, p.y + ny * w]);
+      bot.push([p.x - nx * w, p.y - ny * w]);
+    }
+    let d = `M ${top[0][0].toFixed(1)} ${top[0][1].toFixed(1)}`;
+    for (let i = 1; i <= N; i++) d += ` L ${top[i][0].toFixed(1)} ${top[i][1].toFixed(1)}`;
+    d += ` L ${bot[N][0].toFixed(1)} ${bot[N][1].toFixed(1)}`;
+    for (let i = N - 1; i >= 0; i--) d += ` L ${bot[i][0].toFixed(1)} ${bot[i][1].toFixed(1)}`;
+    return `${d} Z`;
+  }
+
+  /* ---------- DOM refs ---------- */
+  const el = {
+    camera: $('camera'),
+    cloudLayer: $('cloudLayer'),
+    farMesaLayer: $('farMesaLayer'),
+    duneFarLayer: $('duneFarLayer'),
+    duneMidLayer: $('duneMidLayer'),
+    groundLayer: $('groundLayer'),
+    foregroundLayer: $('foregroundLayer'),
+    tank: $('tank'),
+    turretRot: $('turretRot'),
+    barrel: $('barrel'),
+    turtle: $('turtle'),
+    eye1: $('eye1'),
+    eye2: $('eye2'),
+    mouthSmile: $('mouthSmile'),
+    mouthOpen: $('mouthOpen'),
+    armPoint: $('armPoint'),
+    scarfA: $('scarfA'),
+    scarfB: $('scarfB'),
+    antenna: $('antenna'),
+    antennaTip: $('antennaTip'),
+    trackDashes: $('trackDashes'),
+    speedVal: $('speedVal'),
+    wheels: Array.from(document.querySelectorAll('.wheel-spin')),
+  };
+
+  const scrollLayers = [
+    [el.cloudLayer, 0.022],
+    [el.farMesaLayer, 0.055],
+    [el.duneFarLayer, 0.13],
+    [el.duneMidLayer, 0.27],
+    [el.groundLayer, 1.0],
+    [el.foregroundLayer, 1.85],
+  ];
+
+  /* ---------- update ---------- */
+  function update(dt) {
+    const t = state.t;
+    state.dist += 175 * dt;
+
+    state.autoTimer -= dt;
+    state.cooldown = Math.max(0, state.cooldown - dt);
+    if (state.autoTimer <= 0 && state.shells.length === 0) fire();
+
+    if (state.aimHold > 0) {
+      state.aimHold -= dt;
+      if (state.aimHold <= 0) state.aimTarget = -1.0;
+    }
+    state.aim += (state.aimTarget - state.aim) * (1 - Math.exp(-dt * 10));
+    state.recoil += (0 - state.recoil) * (1 - Math.exp(-dt * 11));
+
+    state.kickV += (-state.kickX * 150 - state.kickV * 20) * dt;
+    state.kickX += state.kickV * dt;
+
+    state.shake *= Math.exp(-dt * 7.5);
+    if (state.shake < 0.06) state.shake = 0;
+
+    if (state.duckHold > 0) state.duckHold -= dt;
+    else state.duck += (0 - state.duck) * (1 - Math.exp(-dt * 7));
+    state.mouth = Math.max(0, state.mouth - dt);
+    state.arm += (0 - state.arm) * (1 - Math.exp(-dt * 9));
+    state.alarm = Math.max(0, state.alarm - dt * 0.34);
+
+    state.blinkTimer -= dt;
+    if (state.blinkTimer <= 0) {
+      state.blink = 0.14;
+      state.blinkTimer = rand(2.4, 4.8);
+    }
+    if (state.blink > 0) state.blink = Math.max(0, state.blink - dt);
+    const blinkScale = state.blink > 0 ? 0.1 : 1;
+
+    state.bob = Math.sin(t * 9.2) * 2.0 + Math.sin(t * 3.4 + 0.8) * 1.2;
+
+    for (const [layer, factor] of scrollLayers) {
+      const off = (state.dist * factor) % W;
+      layer.setAttribute('transform', `translate(${(-off).toFixed(2)} 0)`);
+    }
+
+    for (const w of el.wheels) {
+      const r = parseFloat(w.dataset.r) || 24;
+      const deg = -(state.dist / r) * (180 / Math.PI);
+      w.setAttribute('transform', `rotate(${(deg % 360).toFixed(2)})`);
+    }
+    el.trackDashes.setAttribute('stroke-dashoffset', (-(state.dist % 34)).toFixed(2));
+
+    el.tank.setAttribute('transform', `translate(${state.kickX.toFixed(2)} ${state.bob.toFixed(2)})`);
+    el.turretRot.setAttribute('transform', `rotate(${state.aim.toFixed(2)} 806 592)`);
+    el.barrel.setAttribute('transform', `translate(${(-state.recoil).toFixed(2)} 0)`);
+
+    if (state.shake > 0) {
+      const sx = Math.sin(t * 94) * state.shake;
+      const sy = Math.cos(t * 113) * state.shake * 0.6;
+      el.camera.setAttribute('transform', `translate(${sx.toFixed(2)} ${sy.toFixed(2)})`);
+    } else {
+      el.camera.removeAttribute('transform');
+    }
+
+    const turtleBob = Math.sin(t * 7.3 + 0.4) * 2.2;
+    const duckY = state.duck * 24;
+    const lean = Math.sin(t * 3.1) * 1.2 + 0.6;
+    el.turtle.setAttribute('transform', `translate(0 ${(turtleBob + duckY).toFixed(2)}) rotate(${lean.toFixed(2)} 800 520)`);
+
+    el.eye1.setAttribute('transform', `translate(886 355) scale(1 ${blinkScale}) translate(-886 -355)`);
+    el.eye2.setAttribute('transform', `translate(922 363) scale(1 ${blinkScale}) translate(-922 -363)`);
+    el.mouthSmile.setAttribute('opacity', state.mouth > 0 ? '0' : '1');
+    el.mouthOpen.setAttribute('opacity', state.mouth > 0 ? '1' : '0');
+    el.armPoint.setAttribute('transform', `rotate(${(-state.arm * 17).toFixed(2)} 808 430)`);
+
+    el.scarfA.setAttribute('d', ribbon(770, 400, 224, 19, t * 8.5, 11.5, -16));
+    el.scarfB.setAttribute('d', ribbon(766, 410, 156, 15, t * 8.5 - 0.9, 9.5, 6));
+
+    const sway = Math.sin(t * 3.6) * 7;
+    const tipX = 668 + sway * 1.7;
+    el.antenna.setAttribute('d', `M 724 542 Q ${(696 + sway).toFixed(1)} 492 ${tipX.toFixed(1)} 448`);
+    el.antennaTip.setAttribute('cx', tipX.toFixed(1));
+    el.antennaTip.setAttribute('cy', '448');
+
+    for (const b of birds) {
+      const tx = b.hx + b.ox * state.alarm;
+      const ty = b.hy + b.oy * state.alarm;
+      b.vx += (tx - b.x) * 5 * dt;
+      b.vy += (ty - b.y) * 5 * dt;
+      const damp = Math.exp(-2.4 * dt);
+      b.vx *= damp;
+      b.vy *= damp;
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+      b.g.setAttribute('transform', `translate(${b.x.toFixed(1)} ${b.y.toFixed(1)}) scale(${b.sc})`);
+      const flap = 0.25 + 0.75 * Math.abs(Math.sin(t * (5.5 + state.alarm * 6) + b.phase));
+      b.p.setAttribute('transform', `scale(1 ${flap.toFixed(2)})`);
+    }
+
+    state.exhaustAcc += dt;
+    while (state.exhaustAcc > 0.14) {
+      state.exhaustAcc -= 0.14;
+      spawnExhaust();
+    }
+    state.dustAcc += dt;
+    while (state.dustAcc > 0.042) {
+      state.dustAcc -= 0.042;
+      spawnDust();
+    }
+
+    updateEffects(dt);
+
+    if (t - state.lastSpeedTick > 0.12) {
+      state.lastSpeedTick = t;
+      const spd = Math.round(37 + Math.sin(t * 0.9) * 2 + Math.sin(t * 3.7) * 0.8);
+      el.speedVal.textContent = String(spd);
+    }
+  }
+
+  function updateEffects(dt) {
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.age += dt;
+      if (p.age >= p.life) {
+        particles.splice(i, 1);
+        continue;
+      }
+      p.vy += p.grav * dt;
+      if (p.drag) {
+        const f = Math.exp(-p.drag * dt);
+        p.vx *= f;
+        p.vy *= f;
+      }
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      if (p.vr) p.rot += p.vr * dt;
+    }
+
+    for (let i = rings.length - 1; i >= 0; i--) {
+      rings[i].age += dt;
+      if (rings[i].age >= rings[i].life) rings.splice(i, 1);
+    }
+
+    for (let i = state.shells.length - 1; i >= 0; i--) {
+      const s = state.shells[i];
+      s.t += dt;
+      if (s.t >= s.dur) {
+        spawnImpact(s.tx, s.ty);
+        state.shells.splice(i, 1);
+      }
+    }
+  }
+
+  /* ---------- draw fx ---------- */
+  function quadPoint(s, u) {
+    const v = 1 - u;
+    return {
+      x: v * v * s.sx + 2 * v * u * s.cx + u * u * s.tx,
+      y: v * v * s.sy + 2 * v * u * s.cy + u * u * s.ty,
+    };
+  }
+
+  function drawSoft(p) {
+    const k = clamp(p.age / p.life, 0, 1);
+    const r = p.r0 + (p.r1 - p.r0) * easeOut(k);
+    const a = p.alpha * Math.min(1, k / p.fadeIn) * Math.pow(1 - k, p.fadePow);
+    if (a <= 0.004) return;
+    ctx.globalAlpha = clamp(a, 0, 1);
+    ctx.drawImage(p.spr, p.x - r, p.y - r, r * 2, r * 2);
+  }
+
+  function drawFlash(p) {
+    const k = clamp(p.age / p.life, 0, 1);
+    const R = p.size * (0.55 + 0.45 * (1 - k));
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.rotate(p.rot);
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = clamp(1 - k * k, 0, 1);
+    ctx.drawImage(SPR.glow, -R * 1.3, -R * 1.3, R * 2.6, R * 2.6);
+    ctx.fillStyle = 'rgba(255,247,214,0.96)';
+    ctx.beginPath();
+    const spikes = 14;
+    for (let i = 0; i < spikes * 2; i++) {
+      const a = i * Math.PI / spikes;
+      const rr = i % 2 === 0
+        ? R * (0.62 + 0.38 * Math.abs(Math.sin(i * 1.7 + p.seed)))
+        : R * 0.22;
+      const x = Math.cos(a) * rr;
+      const y = Math.sin(a) * rr;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function render() {
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.restore();
+
+    // 1) smoke / dust
+    ctx.globalCompositeOperation = 'source-over';
+    for (const p of particles) {
+      if (p.kind === 'soft' && !p.add) drawSoft(p);
+    }
+
+    // 2) debris
+    for (const p of particles) {
+      if (p.kind !== 'debris') continue;
+      const k = clamp(p.age / p.life, 0, 1);
+      ctx.save();
+      ctx.globalAlpha = clamp(1 - k * k, 0, 1);
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+      ctx.restore();
+    }
+
+    // 3) soft rings
+    for (const r of rings) {
+      if (r.add) continue;
+      const k = clamp(r.age / r.life, 0, 1);
+      const rad = r.r0 + (r.r1 - r.r0) * easeOut(k);
+      ctx.globalAlpha = clamp((1 - k) * 0.5, 0, 1);
+      ctx.strokeStyle = `rgb(${r.color})`;
+      ctx.lineWidth = r.width * (1 - k * 0.5);
+      ctx.beginPath();
+      ctx.arc(r.x, r.y, rad, 0, TAU);
+      ctx.stroke();
+    }
+
+    // 4) additive effects
+    ctx.globalCompositeOperation = 'lighter';
+    for (const r of rings) {
+      if (!r.add) continue;
+      const k = clamp(r.age / r.life, 0, 1);
+      const rad = r.r0 + (r.r1 - r.r0) * easeOut(k);
+      ctx.globalAlpha = clamp(1 - k, 0, 1);
+      ctx.strokeStyle = `rgb(${r.color})`;
+      ctx.lineWidth = Math.max(0.5, r.width * (1 - k * 0.6));
+      ctx.beginPath();
+      ctx.arc(r.x, r.y, rad, 0, TAU);
+      ctx.stroke();
+    }
+
+    for (const p of particles) {
+      if (p.kind === 'glow') {
+        const k = clamp(p.age / p.life, 0, 1);
+        const r = p.r0 + (p.r1 - p.r0) * easeOut(k);
+        const a = p.alpha * Math.pow(1 - k, 1.5);
+        ctx.globalAlpha = clamp(a, 0, 1);
+        ctx.drawImage(p.spr, p.x - r, p.y - r, r * 2, r * 2);
+      } else if (p.kind === 'flash') {
+        drawFlash(p);
+      } else if (p.kind === 'spark') {
+        const k = clamp(p.age / p.life, 0, 1);
+        const f = p.life / Math.max(0.001, p.life - p.age);
+        ctx.globalAlpha = clamp(1 - k, 0, 1);
+        ctx.strokeStyle = k < 0.4 ? 'rgb(255,238,180)' : 'rgb(255,170,90)';
+        ctx.lineWidth = Math.max(0.6, p.width * (1 - k) * f);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+        ctx.lineTo(p.x - p.vx * 0.035, p.y - p.vy * 0.035);
+        ctx.stroke();
+      }
+    }
+
+    // 5) shells in flight
+    for (const s of state.shells) {
+      const u = clamp(s.t / s.dur, 0, 1);
+      const pts = [];
+      for (let j = 0; j <= 16; j++) {
+        const uu = u - j * 0.0105;
+        if (uu < 0) break;
+        pts.push(quadPoint(s, uu));
+      }
+      if (pts.length > 1) {
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x, pts[0].y);
+        for (let j = 1; j < pts.length; j++) ctx.lineTo(pts[j].x, pts[j].y);
+        ctx.strokeStyle = 'rgb(255, 166, 86)';
+        ctx.lineWidth = 14;
+        ctx.globalAlpha = 0.26;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x, pts[0].y);
+        for (let j = 1; j < pts.length; j++) ctx.lineTo(pts[j].x, pts[j].y);
+        ctx.strokeStyle = 'rgb(255, 235, 188)';
+        ctx.lineWidth = 3.6;
+        ctx.globalAlpha = 0.9;
+        ctx.stroke();
+      }
+      const head = pts[0] || quadPoint(s, u);
+      ctx.globalAlpha = 0.9;
+      ctx.drawImage(SPR.glow, head.x - 30, head.y - 30, 60, 60);
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = '#fff9e6';
+      ctx.beginPath();
+      ctx.arc(head.x, head.y, 5, 0, TAU);
+      ctx.fill();
+    }
+
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
+  }
+
+  /* ---------- main loop ---------- */
+  let last = 0;
+  function frame(now) {
+    if (!last) last = now;
+    const dt = Math.min(0.034, Math.max(0.001, (now - last) / 1000));
+    last = now;
+    state.t += dt;
+    update(dt);
+    render();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  /* ---------- controls ---------- */
+  stage.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('button')) return;
+    fire();
+  });
+
+  fireBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    fire();
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Space' || e.key === ' ') {
+      if (e.repeat) return;
+      e.preventDefault();
+      fire();
+    }
+  });
+})();
+</script>
+</body>
+</html>
